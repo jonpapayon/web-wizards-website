@@ -3,8 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { hero } from "@/content/home";
 
-export const alt =
-  "Web Wizards: secretaria virtual en WhatsApp para consultorios, spas y clínicas";
+export const alt = "Web Wizards: consultoría de tecnología para PYMES en México";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -94,7 +93,7 @@ export default async function Image() {
             }}
           >
             <div style={{ width: 14, height: 14, background: ORANGE }} />
-            Secretaria virtual en WhatsApp
+            Consultoría de tecnología · PYMES
           </div>
 
           <div
@@ -107,11 +106,7 @@ export default async function Image() {
               maxWidth: 740,
             }}
           >
-            {hero.title.map((line) => (
-              <div key={line} style={{ display: "flex" }}>
-                {line}
-              </div>
-            ))}
+            {hero.lines.join(" ")}
           </div>
 
           <div
@@ -134,7 +129,7 @@ export default async function Image() {
                 textTransform: "uppercase",
               }}
             >
-              Consultorios · Spas · Clínicas
+              Web · WhatsApp · Automatización
             </div>
           </div>
         </div>

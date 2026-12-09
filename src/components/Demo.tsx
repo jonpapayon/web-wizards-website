@@ -1,88 +1,80 @@
-import { Fragment } from "react";
+"use client";
+import { useEffect, useRef, useState } from "react";
 import { demo } from "@/content/home";
-import { LogoMark } from "@/components/ui";
-import { Reveal } from "./Reveal";
-import { SectionHead } from "./SectionHead";
 
+/**
+ * Demostración: la conversación aparece mensaje a mensaje al entrar en pantalla
+ * y al final la cita cae en el calendario. Con movimiento reducido se ve completa.
+ */
 export function Demo() {
-  return (
-    <Reveal as="section" id="ejemplo" aria-labelledby="demo-title" className="shell pt-20 md:pt-28">
-      <div className="grid-editorial gap-y-12">
-        <div className="col-span-4 md:col-span-12 lg:col-span-5">
-          <SectionHead n={5} label={demo.label} title={demo.title} titleId="demo-title" stacked />
+  const ref = useRef<HTMLDivElement>(null);
+  const total = demo.messages.length + 1; // + el evento del calendario
+  const [shown, setShown] = useState(total);
 
-          {/* Lo que pasó detrás de la conversación */}
-          <ol className="mt-10 md:mt-14">
-            {demo.notes.map((note) => (
-              <li
-                key={note.text}
-                className="grid grid-cols-[6.5rem_1fr] gap-4 border-t-2 border-carbon-black py-4"
-              >
-                <span className="type-label pt-1">{note.time}</span>
-                <span className="type-body">{note.text}</span>
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setShown(0);
+    const timers: number[] = [];
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        for (let k = 1; k <= total; k++) timers.push(window.setTimeout(() => setShown(k), 450 + k * 900));
+      },
+      { threshold: 0.35 }
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      timers.forEach(clearTimeout);
+    };
+  }, [total]);
+
+  const typing = shown < demo.messages.length && shown > 0;
+
+  return (
+    <section className="demo ground-mark" id="demo" aria-labelledby="demo-h">
+      <div className="demo__text">
+        <p className="label mono">{demo.label}</p>
+        <p className="demo__time" aria-hidden="true">
+          {demo.time}
+        </p>
+        <h2 id="demo-h" className="demo__title">
+          {demo.title}
+        </h2>
+        <p className="demo__p">{demo.text}</p>
+      </div>
+
+      <div className="demo__stage" ref={ref}>
+        <div className="phone" role="img" aria-label={demo.chatLabel}>
+          <div className="phone__top">
+            <span className="phone__avatar" aria-hidden="true" />
+            <span>
+              <strong>{demo.contact}</strong>
+              <small>{typing ? "escribiendo…" : demo.status}</small>
+            </span>
+          </div>
+          <ol className="phone__chat">
+            {demo.messages.map((m, i) => (
+              <li key={i} className={`msg msg--${m.from}${i < shown ? " is-in" : ""}`}>
+                {m.text}
+                <time>{m.time}</time>
               </li>
             ))}
           </ol>
         </div>
-
-        {/* Conversación */}
-        <figure
-          aria-label={`Ejemplo de conversación de WhatsApp con ${demo.contact}`}
-          className="col-span-4 self-start border-2 border-carbon-black md:col-span-12 md:max-w-2xl lg:col-span-6 lg:col-start-7 lg:max-w-none"
-        >
-          <div className="on-dark flex items-center gap-3 bg-carbon-black px-5 py-4 text-warm-paper">
-            <span className="flex size-10 shrink-0 items-center justify-center bg-signal-yellow">
-              <LogoMark color="carbon" className="w-6" />
-            </span>
-            <span className="flex-1">
-              <span className="block font-semibold">{demo.contact}</span>
-              <span className="type-label text-industrial-grey">WhatsApp · {demo.time}</span>
-            </span>
-          </div>
-
-          <ol className="flex flex-col gap-3 bg-warm-paper p-4 md:p-6">
-            {demo.messages.map((m, i) => {
-              const mine = m.from === "negocio";
-              const delay = 400 + i * 420;
-              return (
-                <Fragment key={i}>
-                  {i === demo.offHoursBefore && (
-                    <li
-                      data-enter
-                      data-delay={delay - 120}
-                      className="flex items-center gap-2 self-center py-1 type-label"
-                    >
-                      <span aria-hidden="true" className="size-2 shrink-0 bg-signal-orange" />
-                      {demo.time} · {demo.offHours}
-                    </li>
-                  )}
-                  <li
-                    data-enter
-                    data-delay={delay}
-                    className={`max-w-[85%] px-4 py-3 text-[1rem] leading-snug ${
-                      mine
-                        ? "self-end bg-carbon-black text-warm-paper"
-                        : "self-start border-2 border-carbon-black"
-                    }`}
-                  >
-                    <span className="sr-only">{mine ? `${demo.contact}: ` : "Cliente: "}</span>
-                    {m.text}
-                  </li>
-                  {i === demo.confirmedAfter && (
-                    <li
-                      data-enter
-                      data-delay={delay + 200}
-                      className="-mt-1 self-end bg-signal-yellow px-2 py-1.5 type-label"
-                    >
-                      {demo.confirmed}
-                    </li>
-                  )}
-                </Fragment>
-              );
-            })}
-          </ol>
-        </figure>
+        <div className={`event${shown >= total ? " is-in" : ""}`} aria-hidden={shown < total}>
+          <span className="event__day mono">
+            {demo.event.day}
+            <b>{demo.event.time}</b>
+          </span>
+          <span className="event__body">
+            <strong>{demo.event.title}</strong>
+            <small>{demo.event.state}</small>
+          </span>
+        </div>
       </div>
-    </Reveal>
+    </section>
   );
 }
